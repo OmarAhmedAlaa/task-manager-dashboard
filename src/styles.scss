@@ -1,0 +1,136 @@
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+$tm-theme: mat.define-theme(
+  (
+    color: (
+      theme-type: light,
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+    ),
+    typography: (
+      brand-family: 'Inter, system-ui, -apple-system, sans-serif',
+      plain-family: 'Inter, system-ui, -apple-system, sans-serif',
+    ),
+  )
+);
+
+:root {
+  @include mat.all-component-themes($tm-theme);
+
+  /* Figma Design Tokens */
+  --tm-bg-page: #f5f7fa;
+  --tm-bg-surface: #ffffff;
+  --tm-bg-subtle: #f8fafc;
+  --tm-bg-overdue: #ffebee;
+  --tm-border: #e0e0e0;
+  --tm-primary: #1976d2;
+  --tm-primary-hover: #1565c0;
+  --tm-text-primary: #212121;
+  --tm-text-secondary: #757575;
+  --tm-green: #388e3c;
+  --tm-green-bg: #e8f5e9;
+  --tm-orange: #f57c00;
+  --tm-orange-bg: #fff3e0;
+  --tm-red: #d32f2f;
+  --tm-red-bg: #ffebee;
+  --tm-shadow-sm: 0 2px 2px rgba(0, 0, 0, 0.08);
+  --tm-shadow-md: 0 4px 4px rgba(0, 0, 0, 0.12);
+  --tm-radius-sm: 4px;
+  --tm-radius-md: 8px;
+  --tm-radius-pill: 12px;
+}
+
+[data-theme='dark'] {
+  --tm-bg-page: #0f172a;
+  --tm-bg-surface: #1e293b;
+  --tm-bg-subtle: #334155;
+  --tm-bg-overdue: rgba(211, 47, 47, 0.16);
+  --tm-border: #334155;
+  --tm-primary: #3b82f6;
+  --tm-primary-hover: #2563eb;
+  --tm-text-primary: #f1f5f9;
+  --tm-text-secondary: #94a3b8;
+  --tm-green: #4ade80;
+  --tm-green-bg: rgba(74, 222, 128, 0.15);
+  --tm-orange: #fb923c;
+  --tm-orange-bg: rgba(251, 146, 60, 0.15);
+  --tm-red: #f87171;
+  --tm-red-bg: rgba(248, 113, 113, 0.15);
+  --tm-shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.35);
+  --tm-shadow-md: 0 4px 8px rgba(0, 0, 0, 0.45);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  font-family:
+    'Inter',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  background-color: var(--tm-bg-page);
+  color: var(--tm-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes tmFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tm-fade-in {
+  animation: tmFadeIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* CDK Drag & Drop visual polish */
+.cdk-drag-preview {
+  box-sizing: border-box;
+  border-radius: var(--tm-radius-md);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+  opacity: 0.96;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.35;
+  border: 2px dashed var(--tm-primary) !important;
+  background: rgba(25, 118, 210, 0.05) !important;
+  border-radius: var(--tm-radius-md);
+}
+
+.cdk-drag-animating {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.kanban-list.cdk-drop-list-dragging .task-card-wrapper:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
