@@ -25,8 +25,8 @@ describe('SettingsComponent', () => {
     const comp = fixture.componentInstance;
     fixture.detectChanges();
 
-    comp.setLocale('es');
-    expect(comp.i18n.locale()).toBe('es');
+    comp.setLocale('da');
+    expect(comp.i18n.locale()).toBe('da');
 
     await comp.resetData();
     expect(storeMock.resetAllData).toHaveBeenCalled();

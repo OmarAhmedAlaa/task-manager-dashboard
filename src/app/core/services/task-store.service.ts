@@ -1,4 +1,4 @@
-import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { ApplicationRef, computed, effect, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   ActivityItem,
@@ -27,12 +27,14 @@ const INITIAL_FILTERS: TaskFilterState = {
 @Injectable({ providedIn: 'root' })
 export class TaskStoreService {
   private readonly api = inject(TaskApiService);
+  private readonly appRef = inject(ApplicationRef);
 
   private readonly _tasks = signal<Task[]>([]);
   private readonly _mutating = signal(false);
   private readonly _mutationError = signal<string | null>(null);
   private readonly _filters = signal<TaskFilterState>(INITIAL_FILTERS);
   private readonly _activities = signal<ActivityItem[]>([]);
+  private seededFromResource = false;
 
   /** Public read-only signals */
   readonly tasks = this._tasks.asReadonly();
@@ -184,10 +186,11 @@ export class TaskStoreService {
   });
 
   constructor() {
-    // Sync httpResource task payload into mutable local signal store
+    // Sync httpResource task payload into mutable local signal store once per fetch
     effect(() => {
       const response = this.api.tasksResource.value();
-      if (response.tasks.length > 0) {
+      if (!this.seededFromResource && response.tasks.length > 0) {
+        this.seededFromResource = true;
         this._tasks.set(response.tasks);
         if (this._activities().length === 0) {
           this.seedInitialActivities(response.tasks);
@@ -223,6 +226,7 @@ export class TaskStoreService {
 
   /** Reloads tasks and statistics from the API */
   refresh(): void {
+    this.seededFromResource = false;
     this._mutationError.set(null);
     this.api.tasksResource.reload();
     this.api.statisticsResource.reload();
@@ -240,6 +244,7 @@ export class TaskStoreService {
         'created',
         `Created in ${this.formatStatusLabel(created.status)}`,
       );
+      this.scheduleTick();
       return created;
     } catch (err) {
       this._mutationError.set(err instanceof Error ? err.message : 'Failed to create task');
@@ -258,6 +263,7 @@ export class TaskStoreService {
       this._tasks.update((list) => list.map((t) => (t.id === updated.id ? updated : t)));
       const action = updated.status === 'done' ? 'completed' : 'updated';
       this.recordActivity(updated, action, `Updated task details`);
+      this.scheduleTick();
       return updated;
     } catch (err) {
       this._mutationError.set(err instanceof Error ? err.message : 'Failed to update task');
@@ -271,29 +277,67 @@ export class TaskStoreService {
   async moveTask(task: Task, targetStatus: TaskStatus, targetIndex: number): Promise<void> {
     const previousTasks = this._tasks();
     const isStatusChange = task.status !== targetStatus;
+    const now = new Date().toISOString();
+
+    const computeIsOverdue = (dueDate: string, status: TaskStatus): boolean => {
+      if (status === 'done') {
+        return false;
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const due = new Date(dueDate);
+      due.setHours(0, 0, 0, 0);
+      return due < today;
+    };
+
+    const movedTask: Task = {
+      ...task,
+      status: targetStatus,
+      completedAt: targetStatus === 'done' ? (task.completedAt ?? now) : undefined,
+      isOverdue: computeIsOverdue(task.dueDate, targetStatus),
+      updatedAt: now,
+    };
+
+    const targetColumnTasks = previousTasks
+      .filter((t) => t.status === targetStatus && t.id !== task.id)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+    const clampedIndex = Math.max(0, Math.min(targetIndex, targetColumnTasks.length));
+    targetColumnTasks.splice(clampedIndex, 0, movedTask);
+
+    const orderById = new Map<string, number>();
+    targetColumnTasks.forEach((t, idx) => orderById.set(t.id, idx));
+
+    if (isStatusChange) {
+      previousTasks
+        .filter((t) => t.status === task.status && t.id !== task.id)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .forEach((t, idx) => orderById.set(t.id, idx));
+    }
+
+    const updatedList = previousTasks.map((t) => {
+      if (t.id === task.id) {
+        return { ...movedTask, order: orderById.get(t.id) ?? clampedIndex };
+      }
+      if (orderById.has(t.id)) {
+        return { ...t, order: orderById.get(t.id)! };
+      }
+      return t;
+    });
 
     // Optimistic UI update
-    const updatedList = previousTasks.map((t) => {
-      if (t.id !== task.id) {
-        return t;
-      }
-      const now = new Date().toISOString();
-      return {
-        ...t,
-        status: targetStatus,
-        order: targetIndex,
-        completedAt: targetStatus === 'done' ? (t.completedAt ?? now) : undefined,
-        isOverdue: targetStatus === 'done' ? false : t.isOverdue,
-        updatedAt: now,
-      };
-    });
     this._tasks.set(updatedList);
+    this.scheduleTick();
 
     try {
       const saved = await firstValueFrom(
-        this.api.updateTask({ id: task.id, status: targetStatus, order: targetIndex }),
+        this.api.updateTask({ id: task.id, status: targetStatus, order: clampedIndex }),
       );
-      this._tasks.update((list) => list.map((t) => (t.id === saved.id ? saved : t)));
+      this._tasks.update((list) =>
+        list.map((t) =>
+          t.id === saved.id ? { ...saved, order: orderById.get(saved.id) ?? clampedIndex } : t,
+        ),
+      );
       if (isStatusChange) {
         this.recordActivity(
           saved,
@@ -301,10 +345,12 @@ export class TaskStoreService {
           `Moved to ${this.formatStatusLabel(targetStatus)}`,
         );
       }
+      this.scheduleTick();
     } catch (err) {
       // Rollback on error
       this._tasks.set(previousTasks);
       this._mutationError.set(err instanceof Error ? err.message : 'Failed to move task');
+      this.scheduleTick();
     }
   }
 
@@ -316,6 +362,7 @@ export class TaskStoreService {
       await firstValueFrom(this.api.deleteTask(task.id));
       this._tasks.update((list) => list.filter((t) => t.id !== task.id));
       this.recordActivity(task, 'deleted', 'Removed task');
+      this.scheduleTick();
       return true;
     } catch (err) {
       this._mutationError.set(err instanceof Error ? err.message : 'Failed to delete task');
@@ -366,6 +413,16 @@ export class TaskStoreService {
     }));
 
     this._activities.set(seeded);
+  }
+
+  private scheduleTick(): void {
+    queueMicrotask(() => {
+      try {
+        this.appRef.tick();
+      } catch {
+        // Ignore if called during an active change detection pass or test teardown
+      }
+    });
   }
 
   private formatStatusLabel(status: TaskStatus): string {

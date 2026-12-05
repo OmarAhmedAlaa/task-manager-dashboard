@@ -1,6 +1,7 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 
-export type SupportedLocale = 'en' | 'es';
+export type SupportedLocale = 'en' | 'da';
 
 const TRANSLATIONS: Record<SupportedLocale, Record<string, string>> = {
   en: {
@@ -23,37 +24,46 @@ const TRANSLATIONS: Record<SupportedLocale, Record<string, string>> = {
     'column.inProgress': 'IN PROGRESS',
     'column.done': 'DONE',
   },
-  es: {
-    'app.title': 'Gestor de Tareas',
-    'nav.dashboard': 'Panel',
-    'nav.tasks': 'Tareas',
-    'nav.calendar': 'Calendario',
-    'nav.analytics': 'Analítica',
-    'nav.team': 'Equipo',
-    'nav.settings': 'Ajustes',
-    'action.newTask': '+ Nueva Tarea',
-    'search.placeholder': 'Buscar tareas...',
-    'filter.all': 'Todas',
-    'filter.todo': 'Por Hacer',
-    'filter.inProgress': 'En Progreso',
-    'filter.done': 'Completadas',
-    'filter.priority': 'Prioridad',
-    'filter.assignee': 'Asignado',
-    'column.todo': 'POR HACER',
-    'column.inProgress': 'EN PROGRESO',
-    'column.done': 'COMPLETADAS',
+  da: {
+    'app.title': 'Opgavestyring',
+    'nav.dashboard': 'Oversigt',
+    'nav.tasks': 'Opgaver',
+    'nav.calendar': 'Kalender',
+    'nav.analytics': 'Analyse',
+    'nav.team': 'Team',
+    'nav.settings': 'Indstillinger',
+    'action.newTask': '+ Ny opgave',
+    'search.placeholder': 'Søg opgaver...',
+    'filter.all': 'Alle',
+    'filter.todo': 'At gøre',
+    'filter.inProgress': 'I gang',
+    'filter.done': 'Færdig',
+    'filter.priority': 'Prioritet',
+    'filter.assignee': 'Ansvarlig',
+    'column.todo': 'AT GØRE',
+    'column.inProgress': 'I GANG',
+    'column.done': 'FÆRDIG',
   },
 };
 
 /**
- * Lightweight Signal-based internationalization service supporting English and Spanish.
+ * Lightweight Signal-based internationalization service supporting English and Danish.
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
+  private readonly document = inject(DOCUMENT);
   private readonly _locale = signal<SupportedLocale>('en');
 
   readonly locale = this._locale.asReadonly();
   readonly dictionary = computed(() => TRANSLATIONS[this._locale()]);
+
+  constructor() {
+    effect(() => {
+      const current = this._locale();
+      this.document.documentElement.lang = current;
+      this.document.documentElement.dir = 'ltr';
+    });
+  }
 
   setLocale(locale: SupportedLocale): void {
     this._locale.set(locale);

@@ -49,10 +49,10 @@ import { ThemeService } from '../../core/services/theme.service';
             <button
               mat-stroked-button
               type="button"
-              [color]="i18n.locale() === 'es' ? 'primary' : undefined"
-              (click)="setLocale('es')"
+              [color]="i18n.locale() === 'da' ? 'primary' : undefined"
+              (click)="setLocale('da')"
             >
-              Español
+              Dansk
             </button>
           </div>
         </div>

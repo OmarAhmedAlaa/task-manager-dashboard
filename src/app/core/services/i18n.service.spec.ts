@@ -10,14 +10,19 @@ describe('I18nService', () => {
   });
 
   it('defaults to English translations', () => {
+    TestBed.flushEffects();
     expect(service.locale()).toBe('en');
     expect(service.t('app.title')).toBe('Task Manager');
+    expect(document.documentElement.lang).toBe('en');
   });
 
-  it('switches to Spanish translations', () => {
-    service.setLocale('es');
-    expect(service.locale()).toBe('es');
-    expect(service.t('app.title')).toBe('Gestor de Tareas');
+  it('switches to Danish translations', () => {
+    service.setLocale('da');
+    TestBed.flushEffects();
+    expect(service.locale()).toBe('da');
+    expect(service.t('app.title')).toBe('Opgavestyring');
+    expect(document.documentElement.lang).toBe('da');
+    expect(document.documentElement.dir).toBe('ltr');
   });
 
   it('falls back to key when translation is missing', () => {

@@ -16,7 +16,7 @@ The application follows a **Smart / Presentational (Container / Dumb)** componen
   - `calendar/`: Chronological deadline timeline grouped by due date.
   - `analytics/`: Full-page Chart.js visualizations and activity log.
   - `team/`: Team directory with live workload metrics and one-click filtering.
-  - `settings/`: Light/Dark theme toggle, English/Spanish i18n switcher, HTTP cache controls, and mock data reset.
+  - `settings/`: Light/Dark theme toggle, English/Danish i18n switcher, HTTP cache controls, and mock data reset.
 - **Shared (`src/app/shared/`)**: Pure `OnPush` presentational components (`StatCardComponent`, `TaskCardComponent`, `PriorityBadgeComponent`, `ConfirmDialogComponent`, `SkeletonLoaderComponent`, `ChartWidgetComponent`) and `RelativeDueDatePipe`.
 
 ---
